@@ -1,0 +1,170 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import {
+  LayoutDashboard,
+  Users,
+  ClipboardList,
+  Layers,
+  MessageSquare,
+  Stethoscope,
+  PieChart,
+  Lightbulb,
+  Compass,
+  Settings,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react'
+import { cn } from '@/lib/utils'
+import { useState } from 'react'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+
+const NAV_GROUPS = [
+  {
+    label: 'Visão Geral',
+    items: [
+      { label: 'Dashboard', href: '/', icon: LayoutDashboard },
+    ],
+  },
+  {
+    label: 'Estrutura',
+    items: [
+      { label: 'Setores', href: '/sectors', icon: Layers },
+      { label: 'Gestores', href: '/managers', icon: Users },
+    ],
+  },
+  {
+    label: 'Pesquisas',
+    items: [
+      { label: 'Questionários', href: '/questionnaires', icon: ClipboardList },
+      { label: 'Dimensões', href: '/dimensions', icon: Layers },
+      { label: 'Pesquisas Ativas', href: '/surveys', icon: MessageSquare },
+    ],
+  },
+  {
+    label: 'Resultados',
+    items: [
+      { label: 'Diagnósticos', href: '/diagnoses', icon: Stethoscope },
+      { label: 'Análises', href: '/analysis', icon: PieChart },
+      { label: 'Recomendações', href: '/recommendations', icon: Lightbulb },
+    ],
+  },
+]
+
+export default function Sidebar() {
+  const pathname = usePathname()
+  const [collapsed, setCollapsed] = useState(false)
+
+  const isActive = (href: string) => {
+    if (href === '/') return pathname === '/'
+    return pathname.startsWith(href)
+  }
+
+  return (
+    <TooltipProvider delayDuration={0}>
+      <aside
+        className={cn(
+          'flex flex-col h-screen bg-sidebar text-sidebar-foreground border-r border-sidebar-border transition-all duration-300 relative shrink-0',
+          collapsed ? 'w-16' : 'w-60'
+        )}
+      >
+        {/* Logo */}
+        <div className={cn('flex items-center gap-3 px-4 py-5 border-b border-sidebar-border', collapsed && 'justify-center px-2')}>
+          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary shrink-0">
+            <Compass className="w-5 h-5 text-white" />
+          </div>
+          {!collapsed && (
+            <span className="text-base font-bold tracking-tight text-sidebar-foreground">
+              CultureMap
+            </span>
+          )}
+        </div>
+
+        {/* Nav */}
+        <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-5">
+          {NAV_GROUPS.map((group) => (
+            <div key={group.label}>
+              {!collapsed && (
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/40 px-2 mb-1">
+                  {group.label}
+                </p>
+              )}
+              <ul className="space-y-0.5">
+                {group.items.map((item) => {
+                  const active = isActive(item.href)
+                  const Icon = item.icon
+                  return (
+                    <li key={item.href}>
+                      {collapsed ? (
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <Link
+                              href={item.href}
+                              className={cn(
+                                'flex items-center justify-center w-full h-9 rounded-md transition-colors',
+                                active
+                                  ? 'bg-sidebar-primary text-sidebar-primary-foreground'
+                                  : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                              )}
+                            >
+                              <Icon className="w-4 h-4" />
+                            </Link>
+                          </TooltipTrigger>
+                          <TooltipContent side="right" className="text-xs">
+                            {item.label}
+                          </TooltipContent>
+                        </Tooltip>
+                      ) : (
+                        <Link
+                          href={item.href}
+                          className={cn(
+                            'flex items-center gap-2.5 px-2 h-9 rounded-md text-sm transition-colors',
+                            active
+                              ? 'bg-sidebar-primary text-sidebar-primary-foreground font-medium'
+                              : 'text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
+                          )}
+                        >
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </Link>
+                      )}
+                    </li>
+                  )
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+
+        {/* Footer */}
+        <div className={cn('px-2 pb-4 pt-2 border-t border-sidebar-border flex items-center gap-2', collapsed && 'justify-center')}>
+          <Avatar className="w-8 h-8 shrink-0">
+            <AvatarFallback className="bg-primary/20 text-primary text-xs font-semibold">CM</AvatarFallback>
+          </Avatar>
+          {!collapsed && (
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium truncate">Admin</p>
+              <p className="text-[10px] text-sidebar-foreground/50 truncate">admin@culturemap.io</p>
+            </div>
+          )}
+          {!collapsed && (
+            <Link href="/settings" className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors">
+              <Settings className="w-4 h-4" />
+            </Link>
+          )}
+        </div>
+
+        {/* Collapse toggle */}
+        <button
+          onClick={() => setCollapsed(!collapsed)}
+          className="absolute -right-3 top-[72px] z-10 flex items-center justify-center w-6 h-6 rounded-full bg-sidebar border border-sidebar-border text-sidebar-foreground/60 hover:text-sidebar-foreground transition-colors shadow-sm"
+          aria-label={collapsed ? 'Expandir sidebar' : 'Recolher sidebar'}
+        >
+          {collapsed ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
+        </button>
+      </aside>
+    </TooltipProvider>
+  )
+}
