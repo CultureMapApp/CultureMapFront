@@ -32,7 +32,7 @@ import { Label } from '@/components/ui/label'
 import { TableSkeleton } from '@/components/ui/skeletons'
 import {
   getQuestionnaires, createQuestionnaire, updateQuestionnaire, deleteQuestionnaire,
-  toggleQuestionnaireActive, getOrganizations, type Questionnaire,
+  toggleQuestionnaireActive, getOrganizations, syncFixedQuestionnaire, type Questionnaire,
 } from '@/lib/api'
 
 const schema = z.object({
@@ -59,6 +59,7 @@ export default function QuestionnairesPage() {
     queryKey: ['organizations'],
     queryFn: () => getOrganizations(),
   })
+  const defaultOrganizationId = orgsData?.results?.[0]?.id
 
   const form = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { title: '', organization: '' } })
 
@@ -86,6 +87,17 @@ export default function QuestionnairesPage() {
     onError: (e: Error) => toast.error(e.message),
   })
 
+  const syncFixedMutation = useMutation({
+    mutationFn: (organizationId: string) => syncFixedQuestionnaire(organizationId),
+    onSuccess: (result) => {
+      qc.invalidateQueries({ queryKey: ['questionnaires-list'] })
+      toast.success(
+        `Questionario fixo sincronizado: ${result.created_questions} criadas, ${result.updated_questions} atualizadas, ${result.removed_questions} removidas.`
+      )
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
   const openCreate = () => { setEditTarget(null); form.reset({ title: '', organization: '' }); setSheetOpen(true) }
   const openEdit = (q: Questionnaire) => { setEditTarget(q); form.reset({ title: q.title, organization: q.organization }); setSheetOpen(true) }
   const onSubmit = (values: FormValues) => {
@@ -104,7 +116,16 @@ export default function QuestionnairesPage() {
           <h1 className="text-2xl font-bold tracking-tight">Questionários</h1>
           <p className="text-muted-foreground text-sm mt-0.5">{data?.count ?? 0} questionário{(data?.count ?? 0) !== 1 ? 's' : ''}</p>
         </div>
-        <Button onClick={openCreate} className="gap-2 shrink-0"><Plus className="w-4 h-4" />Novo Questionário</Button>
+        <div className="flex gap-2">
+          <Button
+            variant="outline"
+            disabled={!defaultOrganizationId || syncFixedMutation.isPending}
+            onClick={() => defaultOrganizationId && syncFixedMutation.mutate(defaultOrganizationId)}
+          >
+            {syncFixedMutation.isPending ? 'Sincronizando...' : 'Sincronizar Questionario Fixo'}
+          </Button>
+          <Button onClick={openCreate} className="gap-2 shrink-0"><Plus className="w-4 h-4" />Novo Questionário</Button>
+        </div>
       </div>
 
       <div className="flex items-center gap-3">

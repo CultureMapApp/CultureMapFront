@@ -101,6 +101,13 @@ export interface Recommendation {
   created_at: string
 }
 
+export interface SyncFixedQuestionnaireResponse {
+  questionnaire: Questionnaire
+  created_questions: number
+  updated_questions: number
+  removed_questions: number
+}
+
 export interface CulturalDiagnosis {
   id: string
   name?: string
@@ -145,7 +152,19 @@ export const deleteOrganization = (id: string) =>
 
 // Sectors
 export const getSectors = (params?: Record<string, string>) =>
-  api.get<PaginatedResponse<Sector>>('/sectors/', { params }).then((r) => r.data)
+  api
+    .get<PaginatedResponse<Sector> | Sector[]>('/sectors/', { params })
+    .then((r) => {
+      if (Array.isArray(r.data)) {
+        return {
+          count: r.data.length,
+          next: null,
+          previous: null,
+          results: r.data,
+        } as PaginatedResponse<Sector>
+      }
+      return r.data
+    })
 
 export const getSector = (id: string) =>
   api.get<Sector>(`/sectors/${id}/`).then((r) => r.data)
@@ -166,7 +185,7 @@ export const getSectorAnswers = (id: string) =>
 export const getManagers = (params?: Record<string, string>) =>
   api.get<PaginatedResponse<Manager>>('/managers/', { params }).then((r) => r.data)
 
-export const createManager = (data: { name: string; email: string; organization: string; password: string }) =>
+export const createManager = (data: { name: string; email: string; organization: string; password_hash: string }) =>
   api.post<Manager>('/managers/', data).then((r) => r.data)
 
 export const updateManager = (id: string, data: Partial<Manager>) =>
@@ -194,8 +213,23 @@ export const deleteQuestionnaire = (id: string) =>
 export const toggleQuestionnaireActive = (id: string) =>
   api.post<Questionnaire>(`/questionnaires/${id}/toggle_active/`).then((r) => r.data)
 
+export const syncFixedQuestionnaire = (organization: string) =>
+  api.post<SyncFixedQuestionnaireResponse>('/questionnaires/sync_fixed/', { organization }).then((r) => r.data)
+
 export const getQuestionnaireQuestions = (id: string) =>
-  api.get<PaginatedResponse<Question>>(`/questionnaires/${id}/questions/`).then((r) => r.data)
+  api
+    .get<PaginatedResponse<Question> | Question[]>(`/questionnaires/${id}/questions/`)
+    .then((r) => {
+      if (Array.isArray(r.data)) {
+        return {
+          count: r.data.length,
+          next: null,
+          previous: null,
+          results: r.data,
+        } as PaginatedResponse<Question>
+      }
+      return r.data
+    })
 
 // Dimensions
 export const getDimensions = (params?: Record<string, string>) =>

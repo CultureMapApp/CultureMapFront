@@ -1,44 +1,118 @@
-'use client';
+'use client'
 
-import { useQuery } from '@tanstack/react-query';
-import { api } from '@/lib/api';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
-import { Empty } from '@/components/ui/empty';
-import { Input } from '@/components/ui/input';
-import { Spinner } from '@/components/ui/spinner';
-import { TableSkeleton } from '@/components/ui/skeletons';
-import { useState } from 'react';
-import Link from 'next/link';
+import { useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { z } from 'zod'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
+import { Card } from '@/components/ui/card'
+import { Empty } from '@/components/ui/empty'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { TableSkeleton } from '@/components/ui/skeletons'
+import {
+  createManager,
+  getManagers,
+  getOrganizations,
+} from '@/lib/api'
+
+const managerSchema = z.object({
+  name: z.string().min(2, 'Informe um nome valido.'),
+  email: z.string().email('Informe um e-mail valido.'),
+  organization: z.string().min(1, 'Selecione uma organizacao.'),
+  password_hash: z.string().min(6, 'Informe uma senha com pelo menos 6 caracteres.'),
+})
+
+type ManagerForm = z.infer<typeof managerSchema>
 
 export function ManagersPage() {
-  const [searchTerm, setSearchTerm] = useState('');
-  
-  const { data: managers, isLoading } = useQuery({
-    queryKey: ['managers'],
-    queryFn: () => api.managers.list(),
-  });
+  const queryClient = useQueryClient()
+  const [searchTerm, setSearchTerm] = useState('')
 
-  const filtered = managers?.filter(manager =>
+  const form = useForm<ManagerForm>({
+    resolver: zodResolver(managerSchema),
+    defaultValues: { name: '', email: '', organization: '', password_hash: '' },
+  })
+
+  const { data: managersData, isLoading } = useQuery({
+    queryKey: ['managers'],
+    queryFn: () => getManagers({ limit: '200' }),
+  })
+
+  const { data: orgsData } = useQuery({
+    queryKey: ['organizations'],
+    queryFn: () => getOrganizations({ limit: '200' }),
+  })
+
+  const createMutation = useMutation({
+    mutationFn: (values: ManagerForm) => createManager(values),
+    onSuccess: () => {
+      toast.success('Gestor criado com sucesso.')
+      queryClient.invalidateQueries({ queryKey: ['managers'] })
+      form.reset({ name: '', email: '', organization: '', password_hash: '' })
+    },
+    onError: (error: Error) => toast.error(error.message),
+  })
+
+  const managers = managersData?.results ?? []
+  const filtered = managers.filter((manager) =>
     manager.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
     manager.email.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
+  )
 
-  if (isLoading) return <TableSkeleton />;
+  if (isLoading) return <TableSkeleton />
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div>
-          <h1 className="text-3xl font-bold text-foreground">Gestores</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Gerencie os gestores e suas permissões
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/managers/new">Novo Gestor</Link>
-        </Button>
+      <div>
+        <h1 className="text-3xl font-bold text-foreground">Gestores</h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Cadastre gestores que poderao acompanhar os resultados.
+        </p>
       </div>
+
+      <Card className="p-6">
+        <h2 className="text-base font-semibold mb-4">Criar gestor</h2>
+        <form onSubmit={form.handleSubmit((values) => createMutation.mutate(values))} className="grid grid-cols-1 md:grid-cols-5 gap-4 items-end">
+          <div className="space-y-2 md:col-span-2">
+            <Label htmlFor="manager-name">Nome</Label>
+            <Input id="manager-name" placeholder="Ex: Maria Silva" {...form.register('name')} />
+            {form.formState.errors.name && <p className="text-xs text-destructive">{form.formState.errors.name.message}</p>}
+          </div>
+          <div className="space-y-2 md:col-span-2">
+            <Label htmlFor="manager-email">Email</Label>
+            <Input id="manager-email" placeholder="maria@empresa.com" {...form.register('email')} />
+            {form.formState.errors.email && <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>}
+          </div>
+          <div className="space-y-2">
+            <Label htmlFor="manager-org">Organizacao</Label>
+            <select
+              id="manager-org"
+              className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+              value={form.watch('organization')}
+              onChange={(e) => form.setValue('organization', e.target.value)}
+            >
+              <option value="">Selecione...</option>
+              {(orgsData?.results ?? []).map((org) => (
+                <option key={org.id} value={org.id}>{org.name}</option>
+              ))}
+            </select>
+            {form.formState.errors.organization && <p className="text-xs text-destructive">{form.formState.errors.organization.message}</p>}
+          </div>
+          <div className="space-y-2 md:col-span-2">
+            <Label htmlFor="manager-pass">Senha inicial</Label>
+            <Input id="manager-pass" type="password" placeholder="Minimo 6 caracteres" {...form.register('password_hash')} />
+            {form.formState.errors.password_hash && <p className="text-xs text-destructive">{form.formState.errors.password_hash.message}</p>}
+          </div>
+          <div>
+            <Button type="submit" disabled={createMutation.isPending} className="w-full">
+              {createMutation.isPending ? 'Salvando...' : 'Criar gestor'}
+            </Button>
+          </div>
+        </form>
+      </Card>
 
       <Card className="p-6">
         <Input
@@ -49,62 +123,26 @@ export function ManagersPage() {
         />
 
         {filtered.length === 0 ? (
-          <Empty 
-            title={searchTerm ? "Nenhum gestor encontrado" : "Nenhum gestor cadastrado"}
-            description={searchTerm ? "Tente outro termo de busca" : "Convide seu primeiro gestor para começar"}
+          <Empty
+            title={searchTerm ? 'Nenhum gestor encontrado' : 'Nenhum gestor cadastrado'}
+            description={searchTerm ? 'Tente outro termo de busca.' : 'Cadastre seu primeiro gestor para comecar.'}
           />
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="text-left py-3 px-4 font-semibold text-sm text-foreground">
-                    Nome
-                  </th>
-                  <th className="text-left py-3 px-4 font-semibold text-sm text-foreground">
-                    Email
-                  </th>
-                  <th className="text-left py-3 px-4 font-semibold text-sm text-foreground">
-                    Função
-                  </th>
-                  <th className="text-right py-3 px-4 font-semibold text-sm text-foreground">
-                    Ações
-                  </th>
+                  <th className="text-left py-3 px-4 font-semibold text-sm text-foreground">Nome</th>
+                  <th className="text-left py-3 px-4 font-semibold text-sm text-foreground">Email</th>
+                  <th className="text-left py-3 px-4 font-semibold text-sm text-foreground">Organizacao</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(manager => (
-                  <tr 
-                    key={manager.id}
-                    className="border-b border-border hover:bg-muted/50 transition-colors"
-                  >
-                    <td className="py-3 px-4">
-                      <Link 
-                        href={`/managers/${manager.id}`}
-                        className="font-medium text-primary hover:underline"
-                      >
-                        {manager.name}
-                      </Link>
-                    </td>
-                    <td className="py-3 px-4 text-sm text-muted-foreground">
-                      {manager.email}
-                    </td>
-                    <td className="py-3 px-4 text-sm">
-                      <span className="inline-block px-3 py-1 rounded-full bg-secondary/10 text-secondary text-xs font-medium">
-                        {manager.role || 'Membro'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        asChild
-                      >
-                        <Link href={`/managers/${manager.id}`}>
-                          Editar
-                        </Link>
-                      </Button>
-                    </td>
+                {filtered.map((manager) => (
+                  <tr key={manager.id} className="border-b border-border hover:bg-muted/50 transition-colors">
+                    <td className="py-3 px-4 font-medium">{manager.name}</td>
+                    <td className="py-3 px-4 text-sm text-muted-foreground">{manager.email}</td>
+                    <td className="py-3 px-4 text-sm text-muted-foreground">{manager.organization_name ?? '-'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -113,5 +151,5 @@ export function ManagersPage() {
         )}
       </Card>
     </div>
-  );
+  )
 }

@@ -15,6 +15,30 @@ import {
   getQuestionnaire, getQuestionnaireQuestions, getSectors, createAnswer, type Sector, type Question,
 } from '@/lib/api'
 
+const SECTOR_OPTIONS = [
+  'Diretoria / Gestão',
+  'Administrativo',
+  'Recursos Humanos',
+  'Financeiro',
+  'Comercial / Vendas',
+  'Marketing',
+  'Operações / Produção',
+  'Logística',
+  'Tecnologia da Informação',
+  'Suporte / Atendimento',
+  'Jurídico',
+  'Compras / Suprimentos',
+  'Qualidade',
+  'Pesquisa, Desenvolvimento e Inovação',
+]
+
+const normalizeSectorName = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+    .toLowerCase()
+
 const LIKERT = [
   { value: 1, label: 'Muito Baixo', color: 'bg-rose-500 hover:bg-rose-600 text-white border-rose-500', ringColor: 'ring-rose-300' },
   { value: 2, label: 'Baixo', color: 'bg-orange-400 hover:bg-orange-500 text-white border-orange-400', ringColor: 'ring-orange-300' },
@@ -25,8 +49,14 @@ const LIKERT = [
 
 type SurveyStep = 'sector' | 'questions' | 'success'
 
-export default function SurveyPage() {
-  const { questionnaireId } = useParams<{ questionnaireId: string }>()
+type SurveyPageProps = {
+  surveyCode?: string
+  isPublic?: boolean
+}
+
+export function SurveyPage({ surveyCode }: SurveyPageProps = {}) {
+  const params = useParams<{ questionnaireId?: string; code?: string }>()
+  const questionnaireId = surveyCode ?? params?.questionnaireId ?? params?.code ?? ''
   const [step, setStep] = useState<SurveyStep>('sector')
   const [selectedSector, setSelectedSector] = useState<Sector | null>(null)
   const [currentQ, setCurrentQ] = useState(0)
@@ -35,6 +65,7 @@ export default function SurveyPage() {
   const { data: questionnaire, isLoading: qLoading } = useQuery({
     queryKey: ['survey-questionnaire', questionnaireId],
     queryFn: () => getQuestionnaire(questionnaireId),
+    enabled: !!questionnaireId,
   })
 
   const { data: questionsData, isLoading: questionsLoading } = useQuery({
@@ -43,10 +74,16 @@ export default function SurveyPage() {
     enabled: !!questionnaire,
   })
 
+  const organizationRaw = (questionnaire as { organization?: string | { id?: string } } | undefined)?.organization
+  const organizationId =
+    typeof organizationRaw === 'string'
+      ? organizationRaw
+      : organizationRaw?.id ?? ''
+
   const { data: sectorsData, isLoading: sectorsLoading } = useQuery({
-    queryKey: ['survey-sectors', questionnaire?.organization],
-    queryFn: () => getSectors({ organization: questionnaire!.organization }),
-    enabled: !!questionnaire?.organization,
+    queryKey: ['survey-sectors', organizationId],
+    queryFn: () => getSectors({ organization: organizationId, limit: '200' }),
+    enabled: !!organizationId,
   })
 
   const submitMutation = useMutation({
@@ -63,6 +100,13 @@ export default function SurveyPage() {
   })
 
   const questions = questionsData?.results ?? []
+  const sectors = sectorsData?.results ?? []
+  const sectorsByName = new Map(sectors.map((sector) => [normalizeSectorName(sector.name), sector]))
+  const orderedSectors = SECTOR_OPTIONS
+    .map((name) => sectorsByName.get(normalizeSectorName(name)))
+    .filter((sector): sector is Sector => !!sector)
+  const displayedSectors = orderedSectors.length > 0 ? orderedSectors : sectors
+
   const totalQuestions = questions.length
   const progress = totalQuestions > 0 ? ((currentQ + 1) / totalQuestions) * 100 : 0
 
@@ -126,7 +170,7 @@ export default function SurveyPage() {
                 <div className="grid grid-cols-2 gap-3">
                   {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-16" />)}
                 </div>
-              ) : (sectorsData?.results ?? []).length === 0 ? (
+              ) : displayedSectors.length === 0 ? (
                 <Card>
                   <CardContent className="py-10 text-center text-muted-foreground">
                     <p className="text-sm">Nenhum setor disponível.</p>
@@ -134,7 +178,7 @@ export default function SurveyPage() {
                 </Card>
               ) : (
                 <div className="grid grid-cols-2 gap-3">
-                  {(sectorsData?.results ?? []).map((sector) => (
+                  {displayedSectors.map((sector) => (
                     <button
                       key={sector.id}
                       onClick={() => setSelectedSector(sector)}
@@ -276,3 +320,5 @@ export default function SurveyPage() {
     </div>
   )
 }
+
+export default SurveyPage

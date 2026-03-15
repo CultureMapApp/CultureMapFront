@@ -32,6 +32,8 @@ import {
   getDimensions, createQuestion, deleteQuestion, type Question,
 } from '@/lib/api'
 
+const FIXED_QUESTIONNAIRE_TITLE = 'Questionario Cultural'
+
 const questionSchema = z.object({
   text: z.string().min(5, 'Texto da questão obrigatório'),
   dimension: z.string().min(1, 'Selecione uma dimensão'),
@@ -97,6 +99,10 @@ export default function QuestionnaireDetailPage() {
   if (!questionnaire) return <div className="text-muted-foreground">Questionário não encontrado.</div>
 
   const questions = questionsData?.results ?? []
+  const rawOrganization = (questionnaire as any).organization
+  const organizationDisplay = questionnaire.organization_name ??
+    (typeof rawOrganization === 'string' ? rawOrganization : rawOrganization?.name ?? '—')
+  const isFixedQuestionnaire = questionnaire.title === FIXED_QUESTIONNAIRE_TITLE
 
   return (
     <div className="space-y-5">
@@ -122,7 +128,7 @@ export default function QuestionnaireDetailPage() {
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Organização</p>
-                <p className="font-medium">{questionnaire.organization_name ?? questionnaire.organization}</p>
+                <p className="font-medium">{organizationDisplay}</p>
               </div>
               <div>
                 <p className="text-xs text-muted-foreground">Questões</p>
@@ -144,7 +150,7 @@ export default function QuestionnaireDetailPage() {
             </CardContent>
           </Card>
           <Button variant="outline" size="sm" className="w-full gap-2" asChild>
-            <a href={`/survey/${id}`} target="_blank" rel="noopener noreferrer">
+            <a href={`/public/surveys/${id}`} target="_blank" rel="noopener noreferrer">
               Abrir formulário público
             </a>
           </Button>
@@ -154,9 +160,11 @@ export default function QuestionnaireDetailPage() {
         <div className="lg:col-span-2 space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-base font-semibold">Questões</h2>
-            <Button size="sm" className="gap-2" onClick={() => { form.reset(); setAddQuestionOpen(true) }}>
-              <Plus className="w-3.5 h-3.5" />Adicionar Questão
-            </Button>
+            {!isFixedQuestionnaire && (
+              <Button size="sm" className="gap-2" onClick={() => { form.reset(); setAddQuestionOpen(true) }}>
+                <Plus className="w-3.5 h-3.5" />Adicionar Questão
+              </Button>
+            )}
           </div>
           {questionsLoading ? (
             <div className="space-y-2">
@@ -165,9 +173,11 @@ export default function QuestionnaireDetailPage() {
           ) : questions.length === 0 ? (
             <Card className="flex flex-col items-center justify-center py-12 text-muted-foreground gap-3">
               <p className="text-sm">Nenhuma questão adicionada</p>
-              <Button size="sm" onClick={() => setAddQuestionOpen(true)} className="gap-2">
-                <Plus className="w-3.5 h-3.5" />Primeira questão
-              </Button>
+              {!isFixedQuestionnaire && (
+                <Button size="sm" onClick={() => setAddQuestionOpen(true)} className="gap-2">
+                  <Plus className="w-3.5 h-3.5" />Primeira questão
+                </Button>
+              )}
             </Card>
           ) : (
             <div className="space-y-2">
@@ -186,24 +196,32 @@ export default function QuestionnaireDetailPage() {
                         </div>
                       </div>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive shrink-0"
-                      onClick={() => setDeleteTarget(q)}
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                    </Button>
+                    {!isFixedQuestionnaire && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive shrink-0"
+                        onClick={() => setDeleteTarget(q)}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </Button>
+                    )}
                   </CardContent>
                 </Card>
               ))}
             </div>
           )}
+
+          {isFixedQuestionnaire && (
+            <p className="text-xs text-muted-foreground">
+              Este questionario e fixo e so pode ser alterado via acao "Sincronizar Questionario Fixo".
+            </p>
+          )}
         </div>
       </div>
 
       {/* Add Question Dialog */}
-      <Dialog open={addQuestionOpen} onOpenChange={setAddQuestionOpen}>
+      <Dialog open={!isFixedQuestionnaire && addQuestionOpen} onOpenChange={setAddQuestionOpen}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Adicionar Questão</DialogTitle>
