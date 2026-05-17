@@ -32,6 +32,7 @@ const NAV_GROUPS = [
     label: 'Estrutura',
     items: [
       { label: 'Setores', href: '/sectors', icon: Layers },
+      { label: 'Comparar Setores', href: '/sectors/compare', icon: PieChart },
       { label: 'Gestores', href: '/managers', icon: Users },
     ],
   },
