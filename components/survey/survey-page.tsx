@@ -12,8 +12,44 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import {
-  getQuestionnaire, getQuestionnaireQuestions, getSectors, createAnswer, type Sector, type Question,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
+} from '@/components/ui/select'
+import { Label } from '@/components/ui/label'
+import { Textarea } from '@/components/ui/textarea'
+import {
+  getQuestionnaire, getQuestionnaireQuestions, getSectors,
+  createAnswer, createRespondentSession,
+  type Sector, type Question,
+  type CargoChoice, type TempoServicoChoice, type SexoChoice, type IdadeChoice,
 } from '@/lib/api'
+
+const CARGO_OPTIONS: { value: CargoChoice; label: string }[] = [
+  { value: 'operacional', label: 'Operacional' },
+  { value: 'tecnico_medio', label: 'Técnico (nível médio)' },
+  { value: 'tecnico_superior', label: 'Técnico (nível superior)' },
+  { value: 'gestao', label: 'Gestão' },
+  { value: 'terceirizado', label: 'Terceirizado' },
+]
+const TEMPO_OPTIONS: { value: TempoServicoChoice; label: string }[] = [
+  { value: 'menos_1', label: 'Menos de 1 ano' },
+  { value: '2_a_5', label: '2 a 5 anos' },
+  { value: '6_a_10', label: '6 a 10 anos' },
+  { value: '11_a_15', label: '11 a 15 anos' },
+  { value: '16_a_20', label: '16 a 20 anos' },
+  { value: 'mais_20', label: 'Mais de 20 anos' },
+]
+const SEXO_OPTIONS: { value: SexoChoice; label: string }[] = [
+  { value: 'masculino', label: 'Masculino' },
+  { value: 'feminino', label: 'Feminino' },
+  { value: 'outro', label: 'Outro / Prefiro não informar' },
+]
+const IDADE_OPTIONS: { value: IdadeChoice; label: string }[] = [
+  { value: '20_a_25', label: '20 a 25 anos' },
+  { value: '26_a_30', label: '26 a 30 anos' },
+  { value: '31_a_40', label: '31 a 40 anos' },
+  { value: '41_a_50', label: '41 a 50 anos' },
+  { value: 'acima_51', label: 'Acima de 51 anos' },
+]
 
 const SECTOR_OPTIONS = [
   'Diretoria / Gestão',
@@ -47,7 +83,7 @@ const LIKERT = [
   { value: 5, label: 'Muito Alto', color: 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-500', ringColor: 'ring-emerald-300' },
 ]
 
-type SurveyStep = 'sector' | 'questions' | 'success'
+type SurveyStep = 'sector' | 'demographics' | 'questions' | 'success'
 
 type SurveyPageProps = {
   surveyCode?: string
@@ -61,6 +97,11 @@ export function SurveyPage({ surveyCode }: SurveyPageProps = {}) {
   const [selectedSector, setSelectedSector] = useState<Sector | null>(null)
   const [currentQ, setCurrentQ] = useState(0)
   const [answers, setAnswers] = useState<Record<string, number>>({})
+  const [cargo, setCargo] = useState<CargoChoice | ''>('')
+  const [tempoServico, setTempoServico] = useState<TempoServicoChoice | ''>('')
+  const [sexo, setSexo] = useState<SexoChoice | ''>('')
+  const [idade, setIdade] = useState<IdadeChoice | ''>('')
+  const [comentarios, setComentarios] = useState('')
 
   const { data: questionnaire, isLoading: qLoading } = useQuery({
     queryKey: ['survey-questionnaire', questionnaireId],
@@ -89,9 +130,23 @@ export function SurveyPage({ surveyCode }: SurveyPageProps = {}) {
   const submitMutation = useMutation({
     mutationFn: async () => {
       const questions = questionsData?.results ?? []
+      const session = await createRespondentSession({
+        sector: selectedSector!.id,
+        questionnaire: questionnaireId,
+        cargo: cargo || undefined,
+        tempo_servico: tempoServico || undefined,
+        sexo: sexo || undefined,
+        idade: idade || undefined,
+        comentarios: comentarios.trim() || undefined,
+      })
       await Promise.all(
         questions.map((q: Question) =>
-          createAnswer({ question: q.id, sector: selectedSector!.id, value: answers[q.id] ?? 3 })
+          createAnswer({
+            question: q.id,
+            sector: selectedSector!.id,
+            value: answers[q.id] ?? 3,
+            respondent_session: session.id,
+          })
         )
       )
     },
@@ -197,8 +252,8 @@ export function SurveyPage({ surveyCode }: SurveyPageProps = {}) {
               )}
               <Button
                 className="w-full gap-2"
-                disabled={!selectedSector || questionsLoading}
-                onClick={() => setStep('questions')}
+                disabled={!selectedSector}
+                onClick={() => setStep('demographics')}
                 size="lg"
               >
                 Continuar
@@ -207,7 +262,100 @@ export function SurveyPage({ surveyCode }: SurveyPageProps = {}) {
             </div>
           )}
 
-          {/* Step 2: Questions */}
+          {/* Step 2: Demographics */}
+          {step === 'demographics' && (
+            <div className="space-y-6">
+              <div className="text-center">
+                <Building2 className="w-10 h-10 mx-auto text-primary mb-3" />
+                <h1 className="text-2xl font-bold">Sobre você</h1>
+                <p className="text-muted-foreground text-sm mt-1">
+                  Estas informações são opcionais e anônimas — usadas apenas para análises agregadas.
+                </p>
+              </div>
+
+              <Card>
+                <CardContent className="p-6 space-y-5">
+                  <div className="space-y-2">
+                    <Label>Cargo</Label>
+                    <Select value={cargo} onValueChange={(v) => setCargo(v as CargoChoice)}>
+                      <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                      <SelectContent>
+                        {CARGO_OPTIONS.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Tempo de serviço</Label>
+                    <Select value={tempoServico} onValueChange={(v) => setTempoServico(v as TempoServicoChoice)}>
+                      <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                      <SelectContent>
+                        {TEMPO_OPTIONS.map((o) => (
+                          <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label>Sexo</Label>
+                      <Select value={sexo} onValueChange={(v) => setSexo(v as SexoChoice)}>
+                        <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                        <SelectContent>
+                          {SEXO_OPTIONS.map((o) => (
+                            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label>Idade</Label>
+                      <Select value={idade} onValueChange={(v) => setIdade(v as IdadeChoice)}>
+                        <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                        <SelectContent>
+                          {IDADE_OPTIONS.map((o) => (
+                            <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label>Comentários adicionais</Label>
+                    <Textarea
+                      placeholder="Algo que queira compartilhar sobre a cultura da organização? (opcional)"
+                      value={comentarios}
+                      onChange={(e) => setComentarios(e.target.value)}
+                      rows={3}
+                    />
+                  </div>
+                </CardContent>
+              </Card>
+
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  className="flex-1 gap-2"
+                  onClick={() => setStep('sector')}
+                >
+                  <ChevronLeft className="w-4 h-4" />Voltar
+                </Button>
+                <Button
+                  className="flex-1 gap-2"
+                  disabled={questionsLoading}
+                  onClick={() => setStep('questions')}
+                >
+                  Continuar<ChevronRight className="w-4 h-4" />
+                </Button>
+              </div>
+            </div>
+          )}
+
+          {/* Step 3: Questions */}
           {step === 'questions' && questions.length > 0 && (
             <div className="space-y-6">
               <div className="text-center">
@@ -289,7 +437,7 @@ export function SurveyPage({ surveyCode }: SurveyPageProps = {}) {
             </div>
           )}
 
-          {/* Step 3: Success */}
+          {/* Step 4: Success */}
           {step === 'success' && (
             <div className="text-center space-y-6 py-8">
               <div className="flex items-center justify-center">

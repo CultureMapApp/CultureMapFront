@@ -261,8 +261,42 @@ export const deleteQuestion = (id: string) =>
 export const getAnswers = (params?: Record<string, string>) =>
   api.get<PaginatedResponse<Answer>>('/answers/', { params }).then((r) => r.data)
 
-export const createAnswer = (data: { question: string; sector: string; value: number }) =>
-  api.post<Answer>('/answers/', data).then((r) => r.data)
+export const createAnswer = (data: {
+  question: string
+  sector: string
+  value: number
+  respondent_session?: string
+}) => api.post<Answer>('/answers/', data).then((r) => r.data)
+
+// Respondent Sessions (dados demográficos anônimos)
+export type CargoChoice = 'operacional' | 'tecnico_medio' | 'tecnico_superior' | 'gestao' | 'terceirizado'
+export type TempoServicoChoice = 'menos_1' | '2_a_5' | '6_a_10' | '11_a_15' | '16_a_20' | 'mais_20'
+export type SexoChoice = 'masculino' | 'feminino' | 'outro'
+export type IdadeChoice = '20_a_25' | '26_a_30' | '31_a_40' | '41_a_50' | 'acima_51'
+
+export interface RespondentSession {
+  id: string
+  sector: string
+  sector_name?: string
+  questionnaire: string | null
+  cargo: CargoChoice | ''
+  tempo_servico: TempoServicoChoice | ''
+  sexo: SexoChoice | ''
+  idade: IdadeChoice | ''
+  comentarios: string
+  answers_count: number
+  created_at: string
+}
+
+export const createRespondentSession = (data: {
+  sector: string
+  questionnaire?: string
+  cargo?: CargoChoice
+  tempo_servico?: TempoServicoChoice
+  sexo?: SexoChoice
+  idade?: IdadeChoice
+  comentarios?: string
+}) => api.post<RespondentSession>('/respondent-sessions/', data).then((r) => r.data)
 
 // Cultural Diagnoses
 export const getCulturalDiagnoses = (params?: Record<string, string>) =>
