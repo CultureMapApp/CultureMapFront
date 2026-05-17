@@ -274,6 +274,11 @@ export const getCulturalDiagnosis = (id: string) =>
 export const createCulturalDiagnosis = (data: { name?: string; organization?: string }) =>
   api.post<CulturalDiagnosis>('/cultural-diagnoses/', data).then((r) => r.data)
 
+export const calculateCulturalDiagnosis = (organizationId: string) =>
+  api
+    .post<CulturalDiagnosis>('/cultural-diagnoses/calculate/', { organization: organizationId })
+    .then((r) => r.data)
+
 export const deleteCulturalDiagnosis = (id: string) =>
   api.delete(`/cultural-diagnoses/${id}/`).then((r) => r.data)
 
