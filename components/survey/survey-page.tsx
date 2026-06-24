@@ -12,8 +12,12 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import {
-  getQuestionnaire, getQuestionnaireQuestions, getSectors, createAnswer, type Sector, type Question,
+  getQuestionnaire, getQuestionnaires, getQuestionnaireQuestions, getSectors, createAnswer, type Sector, type Question,
 } from '@/lib/api'
+
+// O questionário é único. A URL pública pode trazer um UUID real ou um código
+// legado/amigável — neste caso resolvemos o questionário canônico via API.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 const SECTOR_OPTIONS = [
   'Diretoria / Gestão',
@@ -56,17 +60,31 @@ type SurveyPageProps = {
 
 export function SurveyPage({ surveyCode }: SurveyPageProps = {}) {
   const params = useParams<{ questionnaireId?: string; code?: string }>()
-  const questionnaireId = surveyCode ?? params?.questionnaireId ?? params?.code ?? ''
+  const routeValue = surveyCode ?? params?.questionnaireId ?? params?.code ?? ''
+  const isUuid = UUID_RE.test(routeValue)
   const [step, setStep] = useState<SurveyStep>('sector')
   const [selectedSector, setSelectedSector] = useState<Sector | null>(null)
   const [currentQ, setCurrentQ] = useState(0)
   const [answers, setAnswers] = useState<Record<string, number>>({})
 
-  const { data: questionnaire, isLoading: qLoading } = useQuery({
-    queryKey: ['survey-questionnaire', questionnaireId],
-    queryFn: () => getQuestionnaire(questionnaireId),
-    enabled: !!questionnaireId,
+  // Caminho 1: a URL traz um UUID de questionário válido.
+  const { data: byId, isLoading: byIdLoading } = useQuery({
+    queryKey: ['survey-questionnaire', routeValue],
+    queryFn: () => getQuestionnaire(routeValue),
+    enabled: isUuid,
+    retry: false,
   })
+
+  // Caminho 2 (fallback): código legado/amigável → resolve o questionário canônico.
+  const { data: canonical, isLoading: canonicalLoading } = useQuery({
+    queryKey: ['survey-questionnaire-canonical'],
+    queryFn: () => getQuestionnaires({ limit: '1', ordering: 'created_at' }),
+    enabled: !isUuid,
+  })
+
+  const questionnaire = isUuid ? byId : canonical?.results?.[0]
+  const qLoading = isUuid ? byIdLoading : canonicalLoading
+  const questionnaireId = questionnaire?.id ?? ''
 
   const { data: questionsData, isLoading: questionsLoading } = useQuery({
     queryKey: ['survey-questions', questionnaireId],
