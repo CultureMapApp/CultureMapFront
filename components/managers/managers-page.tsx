@@ -22,7 +22,7 @@ const managerSchema = z.object({
   name: z.string().min(2, 'Informe um nome valido.'),
   email: z.string().email('Informe um e-mail valido.'),
   organization: z.string().min(1, 'Selecione uma organizacao.'),
-  password_hash: z.string().min(6, 'Informe uma senha com pelo menos 6 caracteres.'),
+  password: z.string().min(8, 'Informe uma senha com pelo menos 8 caracteres.'),
 })
 
 type ManagerForm = z.infer<typeof managerSchema>
@@ -33,7 +33,7 @@ export function ManagersPage() {
 
   const form = useForm<ManagerForm>({
     resolver: zodResolver(managerSchema),
-    defaultValues: { name: '', email: '', organization: '', password_hash: '' },
+    defaultValues: { name: '', email: '', organization: '', password: '' },
   })
 
   const { data: managersData, isLoading } = useQuery({
@@ -51,7 +51,7 @@ export function ManagersPage() {
     onSuccess: () => {
       toast.success('Gestor criado com sucesso.')
       queryClient.invalidateQueries({ queryKey: ['managers'] })
-      form.reset({ name: '', email: '', organization: '', password_hash: '' })
+      form.reset({ name: '', email: '', organization: '', password: '' })
     },
     onError: (error: Error) => toast.error(error.message),
   })
@@ -103,8 +103,8 @@ export function ManagersPage() {
           </div>
           <div className="space-y-2 md:col-span-2">
             <Label htmlFor="manager-pass">Senha inicial</Label>
-            <Input id="manager-pass" type="password" placeholder="Minimo 6 caracteres" {...form.register('password_hash')} />
-            {form.formState.errors.password_hash && <p className="text-xs text-destructive">{form.formState.errors.password_hash.message}</p>}
+            <Input id="manager-pass" type="password" placeholder="Minimo 8 caracteres" {...form.register('password')} />
+            {form.formState.errors.password && <p className="text-xs text-destructive">{form.formState.errors.password.message}</p>}
           </div>
           <div>
             <Button type="submit" disabled={createMutation.isPending} className="w-full">

@@ -185,7 +185,7 @@ export const getSectorAnswers = (id: string) =>
 export const getManagers = (params?: Record<string, string>) =>
   api.get<PaginatedResponse<Manager>>('/managers/', { params }).then((r) => r.data)
 
-export const createManager = (data: { name: string; email: string; organization: string; password_hash: string }) =>
+export const createManager = (data: { name: string; email: string; organization: string; password: string }) =>
   api.post<Manager>('/managers/', data).then((r) => r.data)
 
 export const updateManager = (id: string, data: Partial<Manager>) =>
