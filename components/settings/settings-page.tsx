@@ -18,12 +18,13 @@ const THEME_OPTIONS = [
   { value: 'system', label: 'Sistema', icon: Monitor },
 ] as const
 
+// ?from=settings faz a página de destino exibir a setinha "Voltar às Configurações".
 const QUICK_LINKS = [
-  { href: '/organizations', label: 'Organizações', desc: 'Empresas diagnosticadas', icon: Building2 },
-  { href: '/managers', label: 'Gestores', desc: 'Cadastro de gestores', icon: Users },
-  { href: '/dimensions', label: 'Dimensões', desc: 'Eixos culturais (fixos)', icon: Layers },
-  { href: '/surveys', label: 'Pesquisas Ativas', desc: 'Questionário Cultural', icon: ClipboardList },
-  { href: '/diagnoses', label: 'Diagnósticos', desc: 'Resultados e quadrantes', icon: Stethoscope },
+  { href: '/organizations?from=settings', label: 'Organizações', desc: 'Empresas diagnosticadas', icon: Building2 },
+  { href: '/managers?from=settings', label: 'Gestores', desc: 'Cadastro de gestores', icon: Users },
+  { href: '/dimensions?from=settings', label: 'Dimensões', desc: 'Eixos culturais (fixos)', icon: Layers },
+  { href: '/surveys?from=settings', label: 'Pesquisas Ativas', desc: 'Questionário Cultural', icon: ClipboardList },
+  { href: '/diagnoses?from=settings', label: 'Diagnósticos', desc: 'Resultados e quadrantes', icon: Stethoscope },
 ]
 
 function InfoRow({ label, children }: { label: string; children: React.ReactNode }) {
