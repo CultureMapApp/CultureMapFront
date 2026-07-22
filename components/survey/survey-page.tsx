@@ -43,12 +43,13 @@ const normalizeSectorName = (value: string) =>
     .trim()
     .toLowerCase()
 
+// Escala do instrumento validado (Apêndice A do TCC).
 const LIKERT = [
-  { value: 1, label: 'Muito Baixo', color: 'bg-rose-500 hover:bg-rose-600 text-white border-rose-500', ringColor: 'ring-rose-300' },
-  { value: 2, label: 'Baixo', color: 'bg-orange-400 hover:bg-orange-500 text-white border-orange-400', ringColor: 'ring-orange-300' },
-  { value: 3, label: 'Moderado', color: 'bg-amber-400 hover:bg-amber-500 text-white border-amber-400', ringColor: 'ring-amber-300' },
-  { value: 4, label: 'Alto', color: 'bg-blue-500 hover:bg-blue-600 text-white border-blue-500', ringColor: 'ring-blue-300' },
-  { value: 5, label: 'Muito Alto', color: 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-500', ringColor: 'ring-emerald-300' },
+  { value: 1, label: 'Discordo Totalmente', color: 'bg-rose-500 hover:bg-rose-600 text-white border-rose-500', ringColor: 'ring-rose-300' },
+  { value: 2, label: 'Discordo', color: 'bg-orange-400 hover:bg-orange-500 text-white border-orange-400', ringColor: 'ring-orange-300' },
+  { value: 3, label: 'Nem Concordo Nem Discordo', color: 'bg-amber-400 hover:bg-amber-500 text-white border-amber-400', ringColor: 'ring-amber-300' },
+  { value: 4, label: 'Concordo', color: 'bg-blue-500 hover:bg-blue-600 text-white border-blue-500', ringColor: 'ring-blue-300' },
+  { value: 5, label: 'Concordo Totalmente', color: 'bg-emerald-500 hover:bg-emerald-600 text-white border-emerald-500', ringColor: 'ring-emerald-300' },
 ]
 
 type SurveyStep = 'sector' | 'questions' | 'success'
