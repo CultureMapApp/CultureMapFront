@@ -64,8 +64,13 @@ export default function AnalysisPage() {
   const avgFormalization = diagnoses.length > 0
     ? (diagnoses.reduce((s, d) => s + d.formalization, 0) / diagnoses.length).toFixed(1)
     : '0'
-  const avgInnovation = diagnoses.length > 0
-    ? (diagnoses.reduce((s, d) => s + d.innovation, 0) / diagnoses.length).toFixed(1)
+  // A API retorna os escores como string (DecimalField); somar sem converter
+  // concatena e resulta em NaN. Convertemos para número e ignoramos nulos.
+  const innovationScores = diagnoses
+    .map((d) => Number(d.innovation))
+    .filter((v) => Number.isFinite(v))
+  const avgInnovation = innovationScores.length > 0
+    ? (innovationScores.reduce((s, v) => s + v, 0) / innovationScores.length).toFixed(1)
     : '0'
 
   const dominantQuadrant = Object.entries(quadrantCounts).sort(([,a], [,b]) => b - a)[0]?.[0] as Quadrant | undefined
