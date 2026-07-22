@@ -118,6 +118,8 @@ export interface CulturalDiagnosis {
   innovation: number
   quadrant: Quadrant
   recommendations: Recommendation[]
+  ai_report?: string | null
+  ai_report_generated_at?: string | null
   created_at: string
 }
 
@@ -281,6 +283,14 @@ export const calculateCulturalDiagnosis = (organizationId: string) =>
 
 export const deleteCulturalDiagnosis = (id: string) =>
   api.delete(`/cultural-diagnoses/${id}/`).then((r) => r.data)
+
+// Relatório de IA (Gemini / ReportGenerator, Apêndice B do TCC)
+export const generateDiagnosisReport = (id: string) =>
+  api
+    .post<{ ai_report: string; ai_report_generated_at: string }>(
+      `/cultural-diagnoses/${id}/generate_report/`,
+    )
+    .then((r) => r.data)
 
 // Sector Diagnoses
 export const getSectorDiagnoses = (params?: Record<string, string>) =>
