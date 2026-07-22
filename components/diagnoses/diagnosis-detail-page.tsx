@@ -9,7 +9,7 @@ import { ptBR } from 'date-fns/locale'
 import {
   RadarChart, Radar, PolarGrid, PolarAngleAxis, PolarRadiusAxis, ResponsiveContainer, Tooltip,
 } from 'recharts'
-import { ArrowLeft, Lightbulb, Plus, Trash2, ChevronDown } from 'lucide-react'
+import { ArrowLeft, Lightbulb, Plus, Trash2, ChevronDown, Sparkles, RefreshCw } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -25,9 +25,10 @@ import {
 import { Textarea } from '@/components/ui/textarea'
 import { Label } from '@/components/ui/label'
 import { QuadrantBadge } from '@/components/ui/quadrant-badge'
-import { getCulturalDiagnosis, createRecommendation, deleteRecommendation, type Recommendation } from '@/lib/api'
+import { getCulturalDiagnosis, createRecommendation, deleteRecommendation, generateDiagnosisReport, type Recommendation } from '@/lib/api'
 import { QUADRANT_META, getQuadrantMeta } from '@/lib/quadrants'
 import type { Quadrant } from '@/lib/api'
+import { Markdown } from '@/components/ui/markdown'
 import { cn } from '@/lib/utils'
 
 const QUADRANT_POSITIONS: Record<Quadrant, { x: string; y: string }> = {
@@ -68,6 +69,15 @@ export default function DiagnosisDetailPage() {
       qc.invalidateQueries({ queryKey: ['diagnosis', id] })
       toast.success('Recomendação excluída.')
       setDeleteRecTarget(null)
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
+  const reportMutation = useMutation({
+    mutationFn: () => generateDiagnosisReport(id),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['diagnosis', id] })
+      toast.success('Relatório gerado com IA!')
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -272,6 +282,63 @@ export default function DiagnosisDetailPage() {
               </div>
             ))}
           </div>
+        </CardContent>
+      </Card>
+
+      {/* Relatório com IA (Gemini / ReportGenerator) */}
+      <Card>
+        <CardHeader className="pb-2">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-primary" />Relatório com IA
+              </CardTitle>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Análise textual gerada por IA a partir dos indicadores calculados. Os cálculos e o quadrante permanecem determinísticos.
+              </p>
+            </div>
+            <Button
+              variant={diagnosis.ai_report ? 'outline' : 'default'}
+              size="sm"
+              className="gap-2 shrink-0"
+              onClick={() => reportMutation.mutate()}
+              disabled={reportMutation.isPending}
+            >
+              {reportMutation.isPending ? (
+                <span className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-current border-t-transparent" />
+              ) : diagnosis.ai_report ? (
+                <RefreshCw className="w-3.5 h-3.5" />
+              ) : (
+                <Sparkles className="w-3.5 h-3.5" />
+              )}
+              {diagnosis.ai_report ? 'Regenerar' : 'Gerar relatório'}
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {reportMutation.isPending ? (
+            <div className="space-y-2">
+              <Skeleton className="h-4 w-3/4" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-5/6" />
+              <Skeleton className="h-4 w-2/3" />
+            </div>
+          ) : diagnosis.ai_report ? (
+            <div className="rounded-lg border border-border bg-muted/20 p-4">
+              <Markdown content={diagnosis.ai_report} />
+              {diagnosis.ai_report_generated_at && (
+                <p className="text-[11px] text-muted-foreground mt-3 pt-3 border-t border-border">
+                  Gerado em {format(new Date(diagnosis.ai_report_generated_at), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-col items-center justify-center py-8 text-muted-foreground gap-2 text-center">
+              <Sparkles className="w-8 h-8 opacity-20" />
+              <p className="text-sm">Nenhum relatório gerado ainda.</p>
+              <p className="text-xs max-w-md">Gere uma análise completa com diagnóstico, barreiras à transformação digital e ações práticas sugeridas.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
