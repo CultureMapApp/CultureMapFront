@@ -2,9 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
-import { Bell, ChevronRight, Search, Home } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { cn } from '@/lib/utils'
+import { ChevronRight, Home } from 'lucide-react'
 
 const BREADCRUMB_MAP: Record<string, string> = {
   '': 'Dashboard',
@@ -53,21 +51,6 @@ export default function Header() {
           </span>
         ))}
       </nav>
-
-      {/* Actions */}
-      <div className="flex items-center gap-2 shrink-0">
-        <Button variant="outline" size="sm" className="gap-2 text-muted-foreground hidden sm:flex">
-          <Search className="w-3.5 h-3.5" />
-          <span className="text-xs">Buscar...</span>
-          <kbd className="pointer-events-none hidden sm:inline-flex h-5 select-none items-center gap-1 rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground opacity-100">
-            <span className="text-xs">⌘</span>K
-          </kbd>
-        </Button>
-        <Button variant="ghost" size="icon" className={cn('relative text-muted-foreground')} aria-label="Notificações">
-          <Bell className="w-4 h-4" />
-          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-primary" />
-        </Button>
-      </div>
     </header>
   )
 }
