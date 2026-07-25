@@ -146,10 +146,8 @@ export default function OrganizationsPage() {
             {data?.count ?? 0} organização{(data?.count ?? 0) !== 1 ? 's' : ''} cadastrada{(data?.count ?? 0) !== 1 ? 's' : ''}
           </p>
         </div>
-        <Button onClick={openCreate} className="gap-2 shrink-0">
-          <Plus className="w-4 h-4" />
-          Nova Organização
-        </Button>
+        {/* Novas empresas entram pelo cadastro público (/register); um gestor
+            gerencia apenas a própria organização. */}
       </div>
 
       {/* Controls */}

@@ -236,13 +236,24 @@ export interface LoginResponse {
 export const loginRequest = (email: string, password: string) =>
   api.post<LoginResponse>('/auth/login/', { email, password }).then((r) => r.data)
 
+export interface RegisterPayload {
+  organization_name: string
+  name: string
+  email: string
+  password: string
+}
+
+export const registerRequest = (data: RegisterPayload) =>
+  api.post<LoginResponse>('/auth/register/', data).then((r) => r.data)
+
 export const getMe = () => api.get<Manager>('/auth/me/').then((r) => r.data)
 
 // Managers
 export const getManagers = (params?: Record<string, string>) =>
   api.get<PaginatedResponse<Manager>>('/managers/', { params }).then((r) => r.data)
 
-export const createManager = (data: { name: string; email: string; organization: string; password: string }) =>
+// organization é definida no backend pela organização do gestor logado.
+export const createManager = (data: { name: string; email: string; password: string; organization?: string }) =>
   api.post<Manager>('/managers/', data).then((r) => r.data)
 
 export const updateManager = (id: string, data: Partial<Manager>) =>

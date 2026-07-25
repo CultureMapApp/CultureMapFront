@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
@@ -78,6 +79,12 @@ export default function LoginPage() {
                 Entrar
               </Button>
             </form>
+            <p className="text-center text-sm text-muted-foreground mt-4">
+              Não tem conta?{' '}
+              <Link href="/register" className="text-primary font-medium hover:underline">
+                Cadastre sua empresa
+              </Link>
+            </p>
           </CardContent>
         </Card>
 
