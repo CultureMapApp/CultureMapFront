@@ -84,10 +84,8 @@ export default function Sidebar() {
         )}
       >
         {/* Logo */}
-        <div className={cn('flex items-center gap-3 px-4 py-5 border-b border-sidebar-border', collapsed && 'justify-center px-2')}>
-          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary shrink-0">
-            <Compass className="w-5 h-5 text-white" />
-          </div>
+        <div className={cn('flex items-center gap-2.5 px-4 py-5 border-b border-sidebar-border', collapsed && 'justify-center px-2')}>
+          <img src="/logo-icon.png" alt="CultureMap" className="w-8 h-8 object-contain shrink-0" />
           {!collapsed && (
             <span className="text-base font-bold tracking-tight text-sidebar-foreground">
               CultureMap

@@ -156,9 +156,7 @@ export function SurveyPage({ surveyCode }: SurveyPageProps = {}) {
       {/* Header */}
       <header className="border-b border-border bg-background/80 backdrop-blur sticky top-0 z-10">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-3">
-          <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-primary shrink-0">
-            <Compass className="w-4 h-4 text-white" />
-          </div>
+          <img src="/logo-icon.png" alt="CultureMap" className="w-8 h-8 object-contain shrink-0" />
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold truncate">{questionnaire.title}</p>
             <p className="text-xs text-muted-foreground">Pesquisa Cultural — Anônimo</p>
