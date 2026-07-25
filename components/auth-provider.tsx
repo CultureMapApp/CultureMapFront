@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { loginRequest, type Manager } from '@/lib/api'
+import { loginRequest, registerRequest, type Manager, type RegisterPayload } from '@/lib/api'
 import { getStoredManager, setSession, clearSession } from '@/lib/auth-storage'
 
 interface AuthContextValue {
@@ -10,6 +10,7 @@ interface AuthContextValue {
   // hydrated = já leu o localStorage no cliente (evita flicker/SSR mismatch).
   hydrated: boolean
   login: (email: string, password: string) => Promise<void>
+  register: (data: RegisterPayload) => Promise<void>
   logout: () => void
 }
 
@@ -30,6 +31,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setManager(data.manager)
   }
 
+  const register = async (data: RegisterPayload) => {
+    const res = await registerRequest(data)
+    setSession(res.access, res.refresh, res.manager)
+    setManager(res.manager)
+  }
+
   const logout = () => {
     clearSession()
     setManager(null)
@@ -38,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ manager, isAuthenticated: !!manager, hydrated, login, logout }}
+      value={{ manager, isAuthenticated: !!manager, hydrated, login, register, logout }}
     >
       {children}
     </AuthContext.Provider>
