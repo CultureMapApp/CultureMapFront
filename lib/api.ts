@@ -1,4 +1,7 @@
 import axios from 'axios'
+import {
+  getAccessToken, getRefreshToken, setAccessToken, clearSession,
+} from '@/lib/auth-storage'
 
 export const api = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8000/api',
@@ -7,9 +10,49 @@ export const api = axios.create({
   },
 })
 
+// Injeta o token do gestor autenticado em toda requisição.
+api.interceptors.request.use((config) => {
+  const token = getAccessToken()
+  if (token) {
+    config.headers = config.headers ?? {}
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return config
+})
+
+function redirectToLogin() {
+  if (typeof window === 'undefined') return
+  const path = window.location.pathname
+  if (!path.startsWith('/login') && !path.startsWith('/public')) {
+    window.location.href = '/login'
+  }
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
+  async (error) => {
+    const original = error.config
+    const status = error.response?.status
+
+    // Sessão expirada: tenta um refresh e refaz a requisição uma única vez.
+    if (status === 401 && original && !original._retry && getRefreshToken()) {
+      original._retry = true
+      try {
+        const refresh = getRefreshToken()
+        const { data } = await axios.post(`${api.defaults.baseURL}/auth/refresh/`, { refresh })
+        setAccessToken(data.access)
+        original.headers = original.headers ?? {}
+        original.headers.Authorization = `Bearer ${data.access}`
+        return api(original)
+      } catch {
+        clearSession()
+        redirectToLogin()
+      }
+    } else if (status === 401) {
+      clearSession()
+      redirectToLogin()
+    }
+
     const message =
       error.response?.data?.detail ??
       error.response?.data?.message ??
@@ -182,6 +225,18 @@ export const deleteSector = (id: string) =>
 
 export const getSectorAnswers = (id: string) =>
   api.get<PaginatedResponse<Answer>>(`/sectors/${id}/answers/`).then((r) => r.data)
+
+// Auth (Gestor / JWT)
+export interface LoginResponse {
+  access: string
+  refresh: string
+  manager: Manager
+}
+
+export const loginRequest = (email: string, password: string) =>
+  api.post<LoginResponse>('/auth/login/', { email, password }).then((r) => r.data)
+
+export const getMe = () => api.get<Manager>('/auth/me/').then((r) => r.data)
 
 // Managers
 export const getManagers = (params?: Record<string, string>) =>

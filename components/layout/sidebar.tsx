@@ -15,11 +15,13 @@ import {
   Settings,
   ChevronLeft,
   ChevronRight,
+  LogOut,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
+import { useAuth } from '@/components/auth-provider'
 
 const NAV_GROUPS = [
   {
@@ -57,6 +59,16 @@ const NAV_GROUPS = [
 export default function Sidebar() {
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
+  const { manager, logout } = useAuth()
+  const displayName = manager?.name ?? 'Gestor'
+  const displayEmail = manager?.email ?? ''
+  const initials = displayName
+    .split(' ')
+    .map((p) => p[0])
+    .filter(Boolean)
+    .slice(0, 2)
+    .join('')
+    .toUpperCase() || 'CM'
 
   const isActive = (href: string) => {
     if (href === '/') return pathname === '/'
@@ -142,18 +154,23 @@ export default function Sidebar() {
         {/* Footer */}
         <div className={cn('px-2 pb-4 pt-2 border-t border-sidebar-border flex items-center gap-2', collapsed && 'justify-center')}>
           <Avatar className="w-8 h-8 shrink-0">
-            <AvatarFallback className="bg-primary/20 text-primary text-xs font-semibold">CM</AvatarFallback>
+            <AvatarFallback className="bg-primary/20 text-primary text-xs font-semibold">{initials}</AvatarFallback>
           </Avatar>
           {!collapsed && (
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium truncate">Admin</p>
-              <p className="text-[10px] text-sidebar-foreground/50 truncate">admin@culturemap.io</p>
+              <p className="text-xs font-medium truncate">{displayName}</p>
+              <p className="text-[10px] text-sidebar-foreground/50 truncate">{displayEmail}</p>
             </div>
           )}
           {!collapsed && (
-            <Link href="/settings" className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors">
-              <Settings className="w-4 h-4" />
-            </Link>
+            <div className="flex items-center gap-1">
+              <Link href="/settings" className="text-sidebar-foreground/50 hover:text-sidebar-foreground transition-colors" aria-label="Configurações">
+                <Settings className="w-4 h-4" />
+              </Link>
+              <button onClick={logout} className="text-sidebar-foreground/50 hover:text-destructive transition-colors" aria-label="Sair" title="Sair">
+                <LogOut className="w-4 h-4" />
+              </button>
+            </div>
           )}
         </div>
 
