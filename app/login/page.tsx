@@ -47,14 +47,9 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background to-primary/5 p-4">
       <div className="w-full max-w-sm space-y-6">
-        <div className="flex flex-col items-center gap-3 text-center">
-          <div className="flex items-center justify-center w-12 h-12 rounded-xl bg-primary">
-            <Compass className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">CultureMap</h1>
-            <p className="text-muted-foreground text-sm">Entre com sua conta de gestor</p>
-          </div>
+        <div className="flex flex-col items-center gap-2 text-center">
+          <img src="/logo-culturemap.png" alt="CultureMap" className="w-52 h-auto" />
+          <p className="text-muted-foreground text-sm">Entre com sua conta de gestor</p>
         </div>
 
         <Card>
