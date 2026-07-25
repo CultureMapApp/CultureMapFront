@@ -16,7 +16,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select'
 import { TrendingUp, TrendingDown, Minus, BarChart3, PieChart, ArrowUpRight, Users, Calendar } from 'lucide-react'
-import { getCulturalDiagnoses, type CulturalDiagnosis, type Quadrant } from '@/lib/api'
+import { getCulturalDiagnoses, getSectors, type CulturalDiagnosis, type Quadrant } from '@/lib/api'
 import { QUADRANT_META, getQuadrantMeta } from '@/lib/quadrants'
 import { cn } from '@/lib/utils'
 
@@ -35,7 +35,18 @@ export default function AnalysisPage() {
     queryFn: () => getCulturalDiagnoses({ limit: '100' }),
   })
 
+  const { data: sectorsData } = useQuery({
+    queryKey: ['sectors-analysis'],
+    queryFn: () => getSectors({ limit: '500' }),
+  })
+
   const diagnoses = data?.results ?? []
+
+  // Números reais: nº de organizações distintas e respondentes estimados
+  // (total de respostas / 45 itens do instrumento).
+  const orgCount = new Set(diagnoses.map((d) => d.organization_name).filter(Boolean)).size
+  const totalAnswers = (sectorsData?.results ?? []).reduce((sum, s) => sum + (s.answers_count ?? 0), 0)
+  const respondents = Math.round(totalAnswers / 45)
 
   if (isLoading) {
     return (
@@ -88,16 +99,6 @@ export default function AnalysisPage() {
     { subject: 'Inovação', value: parseFloat(avgInnovation), fullMark: 5 },
   ]
 
-  // Trend data (simulated for demo)
-  const trendData = [
-    { month: 'Jan', centralization: 3.2, formalization: 2.8, innovation: 3.5 },
-    { month: 'Fev', centralization: 3.4, formalization: 3.0, innovation: 3.3 },
-    { month: 'Mar', centralization: 3.1, formalization: 3.2, innovation: 3.6 },
-    { month: 'Abr', centralization: 3.3, formalization: 3.1, innovation: 3.8 },
-    { month: 'Mai', centralization: 3.0, formalization: 3.4, innovation: 4.0 },
-    { month: 'Jun', centralization: 2.9, formalization: 3.3, innovation: 4.2 },
-  ]
-
   const dominantMeta = dominantQuadrant ? getQuadrantMeta(dominantQuadrant) : null
 
   return (
@@ -134,10 +135,8 @@ export default function AnalysisPage() {
                 <BarChart3 className="w-5 h-5 text-primary" />
               </div>
             </div>
-            <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
-              <TrendingUp className="w-3 h-3 text-green-500" />
-              <span className="text-green-500 font-medium">+12%</span>
-              <span>vs. período anterior</span>
+            <div className="mt-2 text-xs text-muted-foreground">
+              em {orgCount} organização{orgCount !== 1 ? 's' : ''}
             </div>
           </CardContent>
         </Card>
@@ -175,10 +174,8 @@ export default function AnalysisPage() {
                 <TrendingUp className="w-5 h-5 text-green-500" />
               </div>
             </div>
-            <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
-              <TrendingUp className="w-3 h-3 text-green-500" />
-              <span className="text-green-500 font-medium">+0.3</span>
-              <span>vs. período anterior</span>
+            <div className="mt-2 text-xs text-muted-foreground">
+              prontidão digital (escala 1–5)
             </div>
           </CardContent>
         </Card>
@@ -187,16 +184,15 @@ export default function AnalysisPage() {
           <CardContent className="p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs text-muted-foreground font-medium">Participantes</p>
-                <p className="text-2xl font-bold mt-1">{diagnoses.length * 23}</p>
+                <p className="text-xs text-muted-foreground font-medium">Respondentes</p>
+                <p className="text-2xl font-bold mt-1">{respondents}</p>
               </div>
               <div className="flex items-center justify-center w-10 h-10 rounded-lg bg-blue-500/10">
                 <Users className="w-5 h-5 text-blue-500" />
               </div>
             </div>
-            <div className="flex items-center gap-1 mt-2 text-xs text-muted-foreground">
-              <Minus className="w-3 h-3" />
-              <span>Média de 23 por diagnóstico</span>
+            <div className="mt-2 text-xs text-muted-foreground">
+              estimado a partir das respostas coletadas
             </div>
           </CardContent>
         </Card>
@@ -259,52 +255,6 @@ export default function AnalysisPage() {
           </CardContent>
         </Card>
       </div>
-
-      {/* Trend Chart */}
-      <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base">Evolução das Dimensões</CardTitle>
-          <CardDescription>Tendência das dimensões culturais ao longo do tempo</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <ResponsiveContainer width="100%" height={300}>
-            <AreaChart data={trendData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-              <YAxis domain={[0, 5]} tick={{ fontSize: 12 }} tickCount={6} />
-              <Tooltip contentStyle={{ borderRadius: '8px', fontSize: '12px' }} />
-              <Legend wrapperStyle={{ fontSize: '12px' }} />
-              <Area 
-                type="monotone" 
-                dataKey="centralization" 
-                name="Centralização"
-                stroke="#EF4444" 
-                fill="#EF4444" 
-                fillOpacity={0.1}
-                strokeWidth={2}
-              />
-              <Area 
-                type="monotone" 
-                dataKey="formalization" 
-                name="Formalização"
-                stroke="#3B82F6" 
-                fill="#3B82F6" 
-                fillOpacity={0.1}
-                strokeWidth={2}
-              />
-              <Area 
-                type="monotone" 
-                dataKey="innovation" 
-                name="Inovação"
-                stroke="#10B981" 
-                fill="#10B981" 
-                fillOpacity={0.1}
-                strokeWidth={2}
-              />
-            </AreaChart>
-          </ResponsiveContainer>
-        </CardContent>
-      </Card>
 
       {/* Quadrant Matrix */}
       <Card>
