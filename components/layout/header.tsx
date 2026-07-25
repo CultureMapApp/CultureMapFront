@@ -2,7 +2,7 @@
 
 import { usePathname } from 'next/navigation'
 import Link from 'next/link'
-import { ChevronRight, Home } from 'lucide-react'
+import { ChevronRight, Home, Menu } from 'lucide-react'
 
 const BREADCRUMB_MAP: Record<string, string> = {
   '': 'Dashboard',
@@ -17,10 +17,13 @@ const BREADCRUMB_MAP: Record<string, string> = {
   'sector-diagnoses': 'Diagnósticos de Setor',
   recommendations: 'Recomendações',
   survey: 'Pesquisa',
+  surveys: 'Pesquisas Ativas',
+  analysis: 'Análises',
+  compare: 'Comparar Setores',
   settings: 'Configurações',
 }
 
-export default function Header() {
+export default function Header({ onMenuClick }: { onMenuClick?: () => void }) {
   const pathname = usePathname()
   const segments = pathname.split('/').filter(Boolean)
 
@@ -31,7 +34,16 @@ export default function Header() {
   })
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-border bg-background/95 backdrop-blur px-6">
+    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-background/95 backdrop-blur px-4 lg:px-6">
+      {/* Abre o menu no mobile */}
+      <button
+        onClick={onMenuClick}
+        className="shrink-0 -ml-1 flex items-center justify-center w-9 h-9 rounded-md text-muted-foreground hover:text-foreground hover:bg-accent transition-colors lg:hidden"
+        aria-label="Abrir menu"
+      >
+        <Menu className="w-5 h-5" />
+      </button>
+
       {/* Breadcrumbs */}
       <nav aria-label="Navegação estrutural" className="flex items-center gap-1 text-sm flex-1 min-w-0">
         <Link href="/" className="text-muted-foreground hover:text-foreground transition-colors shrink-0">
