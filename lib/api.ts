@@ -96,8 +96,9 @@ export interface Manager {
   id: string
   name: string
   email: string
-  organization: string
-  organization_name?: string
+  organization: string | null
+  organization_name?: string | null
+  is_superadmin?: boolean
   created_at: string
 }
 

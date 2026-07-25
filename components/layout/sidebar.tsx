@@ -158,8 +158,17 @@ export default function Sidebar() {
           </Avatar>
           {!collapsed && (
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium truncate">{displayName}</p>
-              <p className="text-[10px] text-sidebar-foreground/50 truncate">{displayEmail}</p>
+              <div className="flex items-center gap-1.5">
+                <p className="text-xs font-medium truncate">{displayName}</p>
+                {manager?.is_superadmin && (
+                  <span className="shrink-0 rounded bg-primary/20 text-primary text-[9px] font-semibold px-1 py-0.5 leading-none">
+                    SUPER
+                  </span>
+                )}
+              </div>
+              <p className="text-[10px] text-sidebar-foreground/50 truncate">
+                {manager?.is_superadmin ? 'Super Admin · todas as empresas' : displayEmail}
+              </p>
             </div>
           )}
           {!collapsed && (
