@@ -15,7 +15,9 @@ import { TableSkeleton } from '@/components/ui/skeletons'
 import {
   createManager,
   getManagers,
+  getOrganizations,
 } from '@/lib/api'
+import { useAuth } from '@/components/auth-provider'
 
 const managerSchema = z.object({
   name: z.string().min(2, 'Informe um nome valido.'),
@@ -27,7 +29,10 @@ type ManagerForm = z.infer<typeof managerSchema>
 
 export function ManagersPage() {
   const queryClient = useQueryClient()
+  const { manager } = useAuth()
+  const isSuper = !!manager?.is_superadmin
   const [searchTerm, setSearchTerm] = useState('')
+  const [orgId, setOrgId] = useState('')
 
   const form = useForm<ManagerForm>({
     resolver: zodResolver(managerSchema),
@@ -39,15 +44,32 @@ export function ManagersPage() {
     queryFn: () => getManagers({ limit: '200' }),
   })
 
+  // Super admin escolhe em qual empresa criar o gestor.
+  const { data: orgsData } = useQuery({
+    queryKey: ['organizations'],
+    queryFn: () => getOrganizations({ limit: '200' }),
+    enabled: isSuper,
+  })
+
   const createMutation = useMutation({
-    // A organização é a do gestor logado (definida no backend).
-    mutationFn: (values: ManagerForm) => createManager(values),
+    // Gestor comum: organização definida no backend (a sua). Super admin: escolhe.
+    mutationFn: (values: ManagerForm) =>
+      createManager(isSuper ? { ...values, organization: orgId } : values),
     onSuccess: () => {
       toast.success('Gestor criado com sucesso.')
       queryClient.invalidateQueries({ queryKey: ['managers'] })
       form.reset({ name: '', email: '', password: '' })
+      setOrgId('')
     },
     onError: (error: Error) => toast.error(error.message),
+  })
+
+  const onSubmit = form.handleSubmit((values) => {
+    if (isSuper && !orgId) {
+      toast.error('Selecione a organização do gestor.')
+      return
+    }
+    createMutation.mutate(values)
   })
 
   const managers = managersData?.results ?? []
@@ -69,8 +91,12 @@ export function ManagersPage() {
 
       <Card className="p-6">
         <h2 className="text-base font-semibold mb-1">Criar gestor</h2>
-        <p className="text-xs text-muted-foreground mb-4">O novo gestor terá acesso aos dados da sua organização.</p>
-        <form onSubmit={form.handleSubmit((values) => createMutation.mutate(values))} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+        <p className="text-xs text-muted-foreground mb-4">
+          {isSuper
+            ? 'Como super admin, escolha a empresa do novo gestor.'
+            : 'O novo gestor terá acesso aos dados da sua organização.'}
+        </p>
+        <form onSubmit={onSubmit} className={`grid grid-cols-1 gap-4 items-end ${isSuper ? 'md:grid-cols-5' : 'md:grid-cols-4'}`}>
           <div className="space-y-2">
             <Label htmlFor="manager-name">Nome</Label>
             <Input id="manager-name" placeholder="Ex: Maria Silva" {...form.register('name')} />
@@ -81,6 +107,22 @@ export function ManagersPage() {
             <Input id="manager-email" placeholder="maria@empresa.com" {...form.register('email')} />
             {form.formState.errors.email && <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>}
           </div>
+          {isSuper && (
+            <div className="space-y-2">
+              <Label htmlFor="manager-org">Empresa</Label>
+              <select
+                id="manager-org"
+                className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
+                value={orgId}
+                onChange={(e) => setOrgId(e.target.value)}
+              >
+                <option value="">Selecione...</option>
+                {(orgsData?.results ?? []).map((org) => (
+                  <option key={org.id} value={org.id}>{org.name}</option>
+                ))}
+              </select>
+            </div>
+          )}
           <div className="space-y-2">
             <Label htmlFor="manager-pass">Senha inicial</Label>
             <Input id="manager-pass" type="password" placeholder="Minimo 8 caracteres" {...form.register('password')} />
